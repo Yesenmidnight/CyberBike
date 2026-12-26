@@ -14,3 +14,7 @@ web_race/review/*
 !web_race/review/publication.mjs
 !web_race/review/shots.py
 !web_race/review/integrated_font.py
+web_race/dist-compact/
+web_race/CyberBike-compact.zip
+!web_race/review/compact.py
+!web_race/review/compact_glb.py

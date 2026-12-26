@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {loadWorld,type World} from './world'
-import {loadDistrict,type District} from './district'
+import type { District } from './district'
 
 import {assetBase} from './track'
 import type {Bike, VehicleEntry} from './bike'
@@ -17,15 +17,6 @@ interface Environment {
 }
 const pathOf=(v:FileRef)=>typeof v==='string'?v:v.url||v.src||v.path||v.file||v.texture||v.image||''
 
-// Original reference images remain available offline while env_manifest is in production.
-const referenceSky=new URL('./reference/skybox_01_blue_hour_rain_4k.png',import.meta.url).href
-const referenceSigns=[
-  new URL('./reference/sign_01_changan_jisong.png',import.meta.url).href,
-  new URL('./reference/sign_02_taibai_lou.png',import.meta.url).href,
-  new URL('./reference/sign_03_zhuque_fang.png',import.meta.url).href,
-  new URL('./reference/sign_04_wangxian_lou.png',import.meta.url).href,
-  new URL('./reference/sign_05_xishi_yefang.png',import.meta.url).href
-]
 async function panorama(url:string){
   const t=await new T.TextureLoader().loadAsync(url)
   const max=matchMedia('(pointer:coarse)').matches?1024:2048
@@ -99,6 +90,9 @@ export class Assets {
     this.scene.backgroundIntensity=.72; this.scene.environmentIntensity=.78
   }
   private async reference(){
+    const refs=__COMPACT__?null:await import('./references')
+    if(!refs)return
+    const {referenceSky,referenceSigns}=refs
     const loader=new T.TextureLoader()
     const [sky,signs]=await Promise.all([panorama(referenceSky),Promise.all(referenceSigns.map(url=>loader.loadAsync(url)))])
     this.sky(sky)
@@ -144,7 +138,7 @@ export class Assets {
         const url=(path:string)=>{
           const file=path.replaceAll('\\','/').replace(/^\/?(?:public\/)?assets\//,'')
           const u=new URL(file,/^(vehicles|env|world|world_whitebox)\//.test(file)?assetBase:new URL(m.folder+'/',assetBase))
-          u.searchParams.set('v',stamp)
+          if(!__COMPACT__)u.searchParams.set('v',stamp)
           return u.href
         }
         try{
@@ -160,8 +154,9 @@ export class Assets {
         // AV2 is published separately from the foundations, bridge and tower.
         const partial=!!replacements.length&&!info?.staticGlbs?.length&&replacements.length===info?.instancedModules?.length
         const complete=source?.folder==='world'&&!partial
-        if(this.useDistrict&&!complete&&!this.district&&!this.world){
+        if(!__COMPACT__&&this.useDistrict&&!complete&&!this.district&&!this.world){
           try{
+            const {loadDistrict}=await import('./district')
             this.district=await loadDistrict()
             this.scene.add(this.district.group)
             this.streets.setMode('world',true)

@@ -11,6 +11,7 @@ import { Ride } from './ride'
 import { Chase } from './chase'
 import { ROAD_STRIPS } from './tyreSupport'
 import { Bike } from './bike'
+import { StrikeFlash } from './strikeFlash'
 import { MotorSound } from './sound'
 import { createStreets } from './streets'
 import { RainRoad } from './road'
@@ -127,6 +128,7 @@ async function begin(){
   const road=new RainRoad(track),ride=new Ride(track,q.has('start')||q.has('shot')||q.has('cruise')||q.has('clean')?null:undefined),bike=new Bike(),streets=createStreets(track),weather=new Weather()
   dressCity(streets.city);dressCity(streets.rails)
   await road.ready
+  const flash=new StrikeFlash(bike.root)
   const audio=new MotorSound()
   scene.add(road.mesh,streets.city,streets.rails,bike.root,weather.root)
   const assets=new Assets(scene,renderer,bike,road,streets)
@@ -202,7 +204,7 @@ async function begin(){
   Object.defineProperty(window,'race',{value:{
     stats,coverage:()=>coverage(camera,bike),get state(){
       const exploring=director.mode==='freeroam'
-      return {mode:director.mode,loading:director.loading,player:exploring?director.index:bike.racer,selected:director.index,laps:director.laps,
+      return {mode:director.mode,combat:director.combat,loading:director.loading,player:exploring?director.index:bike.racer,selected:director.index,laps:director.laps,
         remaining:director.remaining,finishAge:director.finishAge,board:director.board,
         results:director.timing?.done?director.timing.result:null,elapsed:director.timing?.elapsed,
         meters:director.timing?.me.total,show:showroom.state,roam:roam.state,
@@ -219,7 +221,7 @@ async function begin(){
         muted:hud.muted,cruise:hud.controls.cruise,shot:hud.shot,lap:ride.lap,time:ride.lapTime,lastLap:ride.lastLap,gear:ride.gear}
     }
   }})
-  setInterval(()=>{if(!document.hidden)void assets.check()},8000)
+  if(!__COMPACT__)setInterval(()=>{if(!document.hidden)void assets.check()},8000)
   document.addEventListener('visibilitychange',()=>{previous=performance.now();audio.mute(document.hidden||hud.muted||hud.paused||!director.driving&&!roam.state?.onBike)})
   const cullMirror=(c:T.PerspectiveCamera)=>assets.cull(c,true,!!hud.quality)
   function frame(now:number){
@@ -247,6 +249,8 @@ async function begin(){
       bike.root.position.copy(f.p).addScaledVector(f.right,ride.lateral).addScaledVector(f.normal,.004)
       bike.root.quaternion.setFromRotationMatrix(basis.makeBasis(f.right,f.normal,A.copy(f.t).negate()))
       const standard=hud.shot<0&&hud.camera===0&&(director.driving||director.mode==='finish'&&!director.board)
+      bike.strike=director.combat.pose
+      flash.update(director.combat,delta)
       bike.update(ride,delta,hud.camera===2&&!director.board,hud.shot>=0,standard)
       if(director.mode==='title'){chase.clear();fly(camera,f,bike,time)}
       else if(director.board)fly(camera,f,bike,director.finishAge-1.1,true)

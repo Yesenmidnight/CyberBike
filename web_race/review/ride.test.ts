@@ -244,3 +244,70 @@ for(const [laps,count] of [[1,6],[2,3],[3,0]]){
   assert.equal(new Set(t.ranking.map(x=>roster[x.index].name)).size,count+1)
   console.log(laps,'laps',count+1,'riders | flag',clock(flag!), 'rank',rank, 'all actual times verified')
 }
+
+// Reach, side, wind-up, recovery, lap seam and a pass through an empty grid.
+const {Combat}=await import('../src/combat')
+{
+  const r=new Ride(track,null),field=new RaceField(track),combat=new Combat()
+  const rivals={field,racerAt:(i:number)=>i+1}
+  const tick=(n:number)=>{for(let i=0;i<n;i++)combat.step(1/120,rivals,r)}
+  field.reset(r,3)
+  const [far,near]=field.drivers
+  far.total=track.length-.4;far.lateral=2.08
+  near.total=1.60;near.lateral=-1.5
+  tick(1)
+  assert.equal(combat.left,null)
+  assert.ok(combat.right?.kick&&!combat.right.punch&&Math.abs(combat.right.gap+.4)<1e-5)
+  assert.ok(combat.start(1,'punch'))
+  tick(51)
+  assert.equal(combat.pose,null)
+  assert.equal(combat.hits,0)
+  assert.ok(!combat.start(-1,'kick'),'recovery applies to both sides')
+  tick(25)
+  assert.ok(combat.start(-1,'kick'))
+  tick(120)
+  assert.equal(combat.hits,0,'cannot hit a bike on the other side')
+  near.total=.1;near.lateral=1.65
+  assert.ok(combat.start(1,'kick'))
+  tick(18)
+  assert.equal(combat.hits,0,'wind-up does not connect')
+  near.total=2.8 // The nearest rider leaves before extension.
+  tick(10)
+  assert.equal(combat.lastHit?.racer,1)
+  assert.ok(combat.lastHit?.lateral===2.08&&Math.abs(combat.lastHit.gap+.4)<1e-5)
+  assert.equal(far.lateral,2.08,'impact must not snap lateral position')
+  assert.ok(far.stagger>0&&far.sideSpeed>0)
+  near.total=.1
+  tick(60)
+  assert.equal(combat.hits,1,'one strike cannot hit a second target')
+  assert.equal(near.stagger,0)
+  combat.reset()
+  field.reset(r,0)
+  assert.equal(combat.lastHit,null)
+  assert.equal(far.stagger,0)
+  assert.ok(combat.start(-1,'punch'))
+  tick(90)
+  assert.ok(!combat.pose&&!combat.left&&!combat.right&&!combat.hits)
+}
+
+// A real launch on every playable bike. No target placement or lane changes.
+for(const [player,pilot] of roster.entries())for(const model of player?[pilot.model]:['M2','M6','M1']){
+  const r=new Ride(track,null),field=new RaceField(track),combat=new Combat()
+  r.setHandling(setup(player,model))
+  field.reset(r,6);field.start()
+  const rivals={field,racerAt:(i:number)=>i+1===player?0:i+1}
+  const events:number[]=[]
+  let move=0
+  for(let i=0;i<6*120;i++){
+    r.step(1/120,gas);field.step(1/120,r,true)
+    const before=combat.hits
+    combat.step(1/120,rivals,r)
+    if(combat.hits>before)events.push(combat.lastHit!.racer)
+    if(move===0&&combat.left?.punch&&combat.start(-1,'punch'))move++
+    if(move===1&&combat.right&&combat.start(1,'kick'))move++
+  }
+  assert.deepEqual(events,[rivals.racerAt(3),rivals.racerAt(2)],pilot.id+' '+model)
+  assert.equal(field.collisions,0,'a clean strike is not a chassis collision')
+  assert.ok(field.drivers.every(d=>d.stagger===0&&d.lateral>=d.lo&&d.lateral<=d.hi))
+}
+console.log('Side strikes, reach, cooldown, lap wrap, P1 substitute and nine real launches passed.')

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import type { StrikePose } from './combat'
+import { strikeRig } from './strikePose'
 
 // Vehicle-space anchors in mm, Y up, -Z forward. P1 comes from
 // v2_remaster/p1/pose.py and the rivals from rivals_pack/work/*/rig.json.
@@ -73,7 +75,7 @@ function solve(index: number) {
       y+active*lerp(dy,headShift.y,head)+grip*bar.y,
       z+active*lerp(dz,headShift.z,head)+grip*bar.z)
   }
-  return { move, headShift }
+  return { move, headShift, shoulder, elbow, wrist }
 }
 
 /** One GPU morph per affected mesh. No index, UV or rest-pose edits. */
@@ -109,7 +111,8 @@ function morph(mesh:T.Mesh, move:typeof bars) {
 }
 
 export function raceTuck(mesh:T.Mesh, index:number, model:T.Object3D) {
-  const { move, headShift } = solve(index)
+  const { move, headShift, shoulder, elbow, wrist } = solve(index)
+  let limbs:ReturnType<typeof strikeRig>|undefined
   const targets:T.Mesh[] = []
   if (morph(mesh,move)) targets.push(mesh)
   model.getObjectByName('Chassis_Group')?.traverse(node=>{
@@ -117,9 +120,11 @@ export function raceTuck(mesh:T.Mesh, index:number, model:T.Object3D) {
   })
   return {
     headShift,
-    set(active:boolean|number) {
+    set(active:boolean|number,strike:StrikePose|null=null) {
       const k = T.MathUtils.clamp(+active,0,1)
       for (const target of targets) target.morphTargetInfluences![0] = k
+      if (strike && !limbs) limbs = strikeRig(mesh,index,shoulder,elbow,wrist)
+      limbs?.(strike,k)
     }
   }
 }

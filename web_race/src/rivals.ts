@@ -23,11 +23,14 @@ const profiles = [
 const grid = [4.2, 7.1, 12.3, 16.2, 23.6, 29.4]
 const signed = (s:number, length:number) => s - Math.round(s/length)*length
 const bell = (d:number) => Math.exp(-d*d)
+const clearance = (a:Traffic,b:Traffic) =>
+  1.35+Math.abs(a.lean-b.lean)*.94+1.18*(Math.abs(Math.sin(a.yaw))+Math.abs(Math.sin(b.yaw)))
 
 class Driver {
   total=0; lateral=0; speed=0; sideSpeed=0; yaw=0; lean=0; travel=0
   passing=0; lane=0; brake=0; flash=0; jet=0; cooldown=0; scrape=0
   lo=0; hi=0; steer=0
+  stagger=0; recoil=0; recovery=0
   readonly profile
   constructor(readonly index:number){this.profile=profiles[index]}
   place(track:Track, start:number, moving:boolean) {
@@ -35,6 +38,7 @@ class Driver {
     this.total=start+grid[slot]
     this.lateral=(slot%2?1:-1)*(2.55-.10*Math.floor(slot/2))
     this.yaw=this.sideSpeed=this.passing=this.travel=this.flash=this.scrape=this.jet=0
+    this.stagger=this.recoil=this.recovery=0
     this.lane=this.lateral
     const f=track.sample(this.total)
     this.speed=moving?f.kmh*.945/3.6:0
@@ -47,6 +51,16 @@ class Driver {
   bounds(f:Frame){
     this.lo=-f.leftWidth+1.22
     this.hi=f.rightWidth-1.22
+  }
+  strike(side:-1|1,kick:boolean) {
+    // Only velocities and control inputs change on contact. Normal tyre,
+    // lane and separation constraints still apply throughout the reaction.
+    this.recoil=side*(kick?1:.70)
+    this.stagger=this.recovery=kick?.68:.46
+    this.sideSpeed=clamp(this.sideSpeed*.4+this.recoil*3.6,-4.9,4.9)
+    this.flash=.26;this.brake=.45
+    this.jet=this.passing=0
+    this.cooldown=Math.max(this.cooldown,1.5)
   }
   tilt(f:Frame,side:number){
     const demand=this.speed**2*f.curvature/Math.max(.6,1-f.curvature*this.lateral)
@@ -70,6 +84,9 @@ export class RaceField {
   position=1
   nearest=-1
   constructor(readonly track:Track){}
+  physicalGap(index:number) {
+    return signed(this.drivers[index].total-this.player.total,this.track.length)
+  }
   start(){this.started=true}
   reset(ride:Ride,count:number) {
     this.count=count
@@ -128,7 +145,7 @@ export class RaceField {
       }
     }
   }
-  private advance(d:Driver,dt:number) {
+  private advance(d:Driver,dt:number,duels:boolean) {
     const f=this.track.sample(d.total), p=d.profile
     d.bounds(f)
     const ahead=this.track.sample(d.total+d.speed*p.sight)
@@ -163,10 +180,22 @@ export class RaceField {
     // gradually. A stopped player can still be passed and eventually lapped.
     if(gap>55)target=lerp(target,Math.min(target,Math.max(6,this.player.speed*.91)),smoothstep(gap,55,105))
     const line=this.line(d)
-    let lane=line, lead:Traffic|undefined, aheadGap=16
+    let lane=line, lead:Traffic|undefined, aheadGap=16, blocked=false
     for(const car of this.traffic){
       if(car===d)continue
       const ds=signed(car.total-d.total,this.track.length), dx=d.lateral-car.lateral
+      // Leave a shoulder-width margin for a close pass on a clear flank.
+      // Never cross the player, pull through a teammate or cut off a drift.
+      if(car!==this.player && Math.abs(ds)<5.6 && Math.abs(dx)<2.8)blocked=true
+      if(car===this.player && duels && !blocked && d.stagger<=0 && Math.abs(ds)<8 &&
+        car.speed>6 && Math.abs(dx)>.8 && Math.abs(dx)<4.4 && Math.abs(car.sideSpeed)<3){
+        const room=clearance(d,car)+.29+.12*Math.abs(car.sideSpeed)
+        const flank=car.lateral+Math.sign(dx)*room
+        if(flank>=d.lo && flank<=d.hi) {
+          lane=flank;d.passing=0
+          continue
+        }
+      }
       if(ds>0&&ds<aheadGap&&Math.abs(dx)<2.6&&(d.speed>car.speed+.35||ds<5.4&&target>car.speed+.1&&d.speed>8)){
         lead=car;aheadGap=ds
       }
@@ -185,7 +214,18 @@ export class RaceField {
         target=Math.min(target,Math.max(0,lead.speed+(aheadGap-5.6)*1.48))
     }
     if(d.passing>0)lane=d.lane
-    const accel=clamp((target-d.speed)*4.2,-(d.index===2?16.5:14.6),p.launch*(1-.36*(d.speed/49)**2)+(d.jet>0?6.2:0))
+    // Stagger the two rear grid launches slightly to open an early duel.
+    const launch=duels && this.time<3.8 && p.slot<2 ? p.launch-.86 : p.launch
+    let accel=clamp((target-d.speed)*4.2,-(d.index===2?16.5:14.6),launch*(1-.36*(d.speed/49)**2)+(d.jet>0?6.2:0))
+    let wobble=0, balance=1
+    if(d.stagger>0){
+      d.stagger=Math.max(0,d.stagger-dt)
+      const strength=d.stagger/d.recovery
+      lane=d.lateral+d.recoil*strength
+      accel=Math.min(accel,-15*Math.abs(d.recoil)*strength)
+      balance=1-strength
+      wobble=d.recoil*strength*Math.sin(balance*Math.PI*2.5)*.52
+    }
     d.speed=clamp(d.speed+(accel-f.t.y*9.81)*dt,0,d.index===5?55:52)
     if(accel<-2.5)d.brake=.48
     else d.brake=Math.max(0,d.brake-dt)
@@ -198,7 +238,8 @@ export class RaceField {
     d.total+=forward*dt/Math.max(.6,1-f.curvature*d.lateral)
     d.travel+=d.speed*dt
     d.yaw=damp(d.yaw,Math.atan2(d.sideSpeed,Math.max(2,forward)),13,dt)
-    d.lean=damp(d.lean,d.tilt(f,turn),d.index===3?11:8,dt)
+    const lean=d.tilt(f,turn*balance)+wobble
+    d.lean=damp(d.lean,clamp(lean,-maxLean,maxLean),d.stagger>0?14:d.index===3?11:8,dt)
     d.steer=damp(d.steer,Math.atan2(1.841*(d.speed**2*f.curvature+turn),Math.max(65,d.speed**2)),12,dt)
     const scrape=Math.abs(d.lean)>.42&&Math.abs(f.curvature)>.028
     d.scrape=scrape?(d.index===2?1:.54):0
@@ -213,7 +254,7 @@ export class RaceField {
         const ds=signed(b.total-a.total,this.track.length)
         if(Math.abs(ds)>5.6)continue
         const dx=b.lateral-a.lateral
-        const width=(1.35+Math.abs(a.lean-b.lean)*.94+1.18*(Math.abs(Math.sin(a.yaw))+Math.abs(Math.sin(b.yaw))))*(1-smoothstep(Math.abs(ds),3.64,5.6))
+        const width=clearance(a,b)*(1-smoothstep(Math.abs(ds),3.64,5.6))
         const overlap=width-Math.abs(dx)
         if(overlap<=.00001)continue
         touched=true
@@ -255,7 +296,7 @@ export class RaceField {
       if(!touched)break
     }
   }
-  step(dt:number,ride:Ride){
+  step(dt:number,ride:Ride,duels=false){
     if(!this.count||!dt)return
     if(!this.started){
       if(!ride.speed)return
@@ -274,7 +315,7 @@ export class RaceField {
     for(let k=1;k<=n;k++){
       p.total=lerp(start,end,k/n);p.lateral+=dx/n
       this.time+=dt/n
-      for(let i=0;i<this.count;i++)this.advance(this.drivers[i],dt/n)
+      for(let i=0;i<this.count;i++)this.advance(this.drivers[i],dt/n,duels)
       this.separate(ride)
     }
     this.rank()
@@ -837,7 +878,7 @@ export class Rivals {
       drivers:drivers.slice(0,count).map((d,i)=>({
         id:this.rigs[i].team.id,s:this.track.wrap(d.total),total:d.total,gap:d.total-player.total,
         racer:this.racerAt(i),name:this.rigs[i].team.name,bike:this.rigs[i].team.bike,color:this.rigs[i].team.color,
-        lateral:d.lateral,speed:d.speed,lean:d.lean,braking:d.brake>0,boosting:d.jet>0,
+        lateral:d.lateral,speed:d.speed,lean:d.lean,stagger:d.stagger,braking:d.brake>0,boosting:d.jet>0,
         passing:d.passing>0,sparks:d.flash>0||d.scrape>0,visible:this.rigs[i].visible,
         y:this.rigs[i].root.position.y
       }))

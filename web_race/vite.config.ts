@@ -1,7 +1,8 @@
 const modules = new URL('./review/node_modules/three/', import.meta.url).pathname
   .replace(/^\/([A-Za-z]:)/, '$1')
 const network = { host:'127.0.0.1', strictPort:true }
-export default {
+export default ({mode}:{mode:string})=>({
+  define:{__COMPACT__:JSON.stringify(mode==='compact')},
   base:'./',
   cacheDir:'review/.vite',
   resolve: { dedupe:['three'], alias:[
@@ -18,4 +19,4 @@ export default {
       if(id.includes('/three/examples/')) return 'addons'
     }}}
   }
-}
+})

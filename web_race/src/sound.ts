@@ -64,6 +64,36 @@ export class MotorSound {
     sound.start()
   }
 
+  // Reuse four short waveforms. A side-panned air movement precedes
+  // contact. Only a confirmed strike gets the low thump and metal click.
+  strike(side:-1|1,kind:'punch'|'kick',hit:boolean){
+    const ac=this.context
+    if(!ac||this.muted||document.hidden||ac.state!=='running')return
+    const key=kind+(hit?'Hit':'Air'), kick=kind==='kick'
+    let wave=this.cues.get(key)
+    if(!wave){
+      const duration=hit?.26:kick?.24:.16
+      wave=ac.createBuffer(1,Math.ceil(ac.sampleRate*duration),ac.sampleRate)
+      const data=wave.getChannelData(0)
+      let low=0, slow=0
+      for(let i=0;i<data.length;i++){
+        const t=i/ac.sampleRate, p=2*Math.PI*t, n=2*Math.random()-1
+        low+=.35*(n-low);slow+=.12*(n-slow)
+        if(hit){
+          const thump=Math.sin(p*((kick?69:106)+80*Math.exp(-38*t)))
+          const shell=.19*Math.sin(p*1737)+.26*(n-low)
+          data[i]=(1-Math.exp(-2000*t))*(.47*thump*Math.exp(-22*t)+shell*Math.exp(-54*t))
+        }else data[i]=.36*(low-slow)*Math.sin(Math.PI*t/duration)**2
+      }
+      this.cues.set(key,wave)
+    }
+    const source=ac.createBufferSource(), pan=ac.createStereoPanner()
+    source.buffer=wave;pan.pan.value=.64*side
+    source.connect(pan).connect(this.master)
+    source.onended=()=>{source.disconnect();pan.disconnect()}
+    source.start()
+  }
+
   signal(kind:'count'|'go'|'finish'){
     const ac=this.context
     if(!ac || document.hidden)return
@@ -100,7 +130,7 @@ export class MotorSound {
     let lastClick = -Infinity
     document.addEventListener('click', e => {
       const b = button(e)
-      if (!b || b.matches(pedals) || Math.abs(e.timeStamp - lastClick) < 12) return
+      if (!b || b.matches('[data-strike]') || b.matches(pedals) || Math.abs(e.timeStamp - lastClick) < 12) return
       lastClick = e.timeStamp
       queueMicrotask(() => cue(b.matches('[data-driver],[data-model],[data-lens]') ? 'scan' : 'click'))
     })

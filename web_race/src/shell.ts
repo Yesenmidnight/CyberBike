@@ -69,7 +69,7 @@ export function shell(){
       <div class="myClock"><div>总用时<strong id="total"></strong></div><div>最快单圈<strong id="bestlap"></strong></div></div>
       <div class="splitHead">最快圈分段 <span>与赛前最佳对比</span></div>
       <div id="splitTable"></div>
-      <div class="more"><div>峰值 KM/H<b id="vmax"></b></div><div>漂移时长<b id="slideTime"></b></div><div>碰撞次数<b id="hits"></b></div></div>
+      <div class="more"><div>峰值 KM/H<b id="vmax"></b></div><div>漂移时长<b id="slideTime"></b></div><div>碰撞次数<b id="hits"></b></div><div>命中次数<b id="strikes"></b></div></div>
     </div>
     <div class="postActs">
       ${button('restart','R / ENTER','再战一局','REMATCH',true)}
@@ -111,7 +111,7 @@ export function file(i:number,model:string){
     `<div><label>${label}</label><span style="--lit:${100*Math.min(12,Math.max(1,Math.round(12*(v-lo)/(hi-lo))))/12}%"></span><b>${v.toFixed(decimals)}</b></div>`
   el('bars').innerHTML=stat('极速',p.topSpeedKmh,125,195,0)+stat('抓地',p.grip,.8,1.16,2)+stat('转向',p.turn,8,13.5,2)+stat('氮气',p.boost,8,13,2)
 }
-export function report(t:Timing){
+export function report(t:Timing,strikes=0){
   const {rows,place,grade,record,drift,collisions,splits,best,previous}=t.result
   const champ=place===1, pod=place<=3
   const mine=roster[t.me.index]
@@ -123,6 +123,7 @@ export function report(t:Timing){
   text('sessionInfo',t.laps+' 圈　/　'+rows.length+' 车')
   text('who',mine.id+'　'+mine.name+'　//　'+t.me.model+' '+machines[t.me.model])
   text('total',clock(t.me.seconds!));text('bestlap',clock(best))
+  text('strikes',String(strikes))
   text('hits',String(collisions));text('slideTime',drift.toFixed(2)+'s');text('vmax',t.me.peak.toFixed(1))
   el('results').innerHTML=rows.map((r,i)=>{
     const driver=roster[r.index]

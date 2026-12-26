@@ -9,6 +9,7 @@ import { presets as defaults, type Handling, type Ride } from './ride'
 import { assetBase } from './track'
 import { roster } from './roster'
 import { raceTuck } from './tuck'
+import type { StrikePose } from './combat'
 
 export interface VehicleEntry {
   id: string
@@ -280,6 +281,7 @@ function exhaust() {
 }
 
 export class Bike {
+  strike: StrikePose|null = null
   readonly root = new T.Group()
   private body = new T.Group()
   private rigs = new Map<string,Rig>()
@@ -446,8 +448,9 @@ export class Bike {
     const r = this.rig
     const weight = shot || firstPerson ? 0 : typeof tuck==='number' ? T.MathUtils.clamp(tuck,0,1)
       : tuck ? .82+.18*T.MathUtils.smoothstep(ride.speed,0,28) : 0
-    if (weight && r.riderMesh && !r.racingPose) r.racingPose = raceTuck(r.riderMesh,this.pilot,r.model)
-    r.racingPose?.set(weight)
+    const strike=shot?null:this.strike
+    if ((weight || strike) && r.riderMesh && !r.racingPose) r.racingPose = raceTuck(r.riderMesh,this.pilot,r.model)
+    r.racingPose?.set(weight,strike)
     this.supported=!!ride.track
     const motion=this.suspension
     if(shot||!this.supported)motion.reset()

@@ -9,12 +9,16 @@ import type { MotorSound } from './sound'
 import { machines, roster, setup } from './roster'
 import { shell, destinations, choose, file, optics, report, text, el } from './shell'
 import { Timing } from './timing'
+import { Combat } from './combat'
+import { CombatPanel } from './combatPanel'
 
 type Mode='title'|'select'|'race'|'countdown'|'pause'|'finish'|'freeroam'
 const coast={gas:false,turn:0,drift:false,boost:false,brake:false,cruise:true}
 
 export class Director {
   mode:Mode='title'
+  readonly combat=new Combat()
+  private readonly panel:CombatPanel
   private last:Mode='race'
   index=0
   model='M2'
@@ -38,6 +42,10 @@ export class Director {
   constructor(private hud:HUD,private ride:Ride,private bike:Bike,private rivals:Rivals,
     private show:Showroom,private roam:Roam,private audio:MotorSound,private query:URLSearchParams){
     shell()
+    this.panel=new CombatPanel((side,kind)=>{
+      if(this.mode!=='race'||hud.shot>=0||hud.controls.cruise||this.staging||hud.paused)return
+      if(this.combat.start(side,kind)&&!hud.muted)this.audio.strike(side,kind,false)
+    })
     const v=query.get('vehicle')??''
     if(Object.hasOwn(machines,v))this.p1=this.model=v
     const count=query.get('rivals')
@@ -68,6 +76,7 @@ export class Director {
       if(hud.shot>=0)return
       const k=e.code
       if(this.mode==='pause'){if(k==='KeyG')this.action('select');return}
+      if(this.mode==='race')this.panel.key(k)
       if(this.driving)return
       if(this.mode==='freeroam'){
         if(k==='Escape')this.action('home')
@@ -172,6 +181,8 @@ export class Director {
     this.demo=demo
     this.previousCue='';this.finishAge=this.lastUpdate=this.go=0
     this.timing=undefined
+    this.combat.reset()
+    this.panel.reset()
     this.show.hide();this.roam.leave();this.audio.mute(true)
     this.ride.reset()
     this.hud.shot=-1
@@ -253,7 +264,7 @@ export class Director {
       if(this.board){
         this.cue('')
         if(this.lastUpdate!==Infinity&&this.finishAge>this.lastUpdate+.12){
-          report(this.timing!)
+          report(this.timing!,this.combat.hits)
           this.lastUpdate=this.timing!.ranking.every(row=>!row.projected)?Infinity:this.finishAge
         }
       }else dt*=.24
@@ -261,16 +272,23 @@ export class Director {
     }
     const input=completed?coast:hud.input()
     // Keep the two clocks and both sets of tyres on the same physics step.
+    const hits=this.combat.hits
     const steps=Math.ceil(dt*120)
     for(let i=0;i<steps;i++){
       const sub=dt/steps
-      ride.step(sub,input);this.rivals.field.step(sub,ride)
+      ride.step(sub,input)
+      this.rivals.field.step(sub,ride,!completed&&!input.cruise)
+      if(!completed)this.combat.step(sub,this.rivals,ride)
       this.timing?.step(sub)
       if(!completed&&this.timing?.done){
+        this.combat.stop()
         this.change('finish');this.cue('FINISH');this.go=0;this.hud.camera=0
         break
       }
     }
+    const hit=this.combat.lastHit
+    if(hit&&hits!==this.combat.hits&&!hud.muted)audio.strike(hit.side,hit.kind,true)
+    this.panel.update(this.combat,dt,this.mode==='race'&&!input.cruise)
     audio.update(ride)
     return dt
   }
