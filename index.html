@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a080f">
+<title>长安夜雨 · 立体竞速</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ff2a4b' d='M6 5H59V43L44 58H6Z'/%3E%3Cpath d='M15 45L25 18H34L27 37H47L39 45Z' fill='%230a080f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./optic/fonts.css">
+  <script type="module" crossorigin src="./engine/index-D2PNhaPC.js"></script>
+  <link rel="modulepreload" crossorigin href="./engine/three-fkpLkWI6.js">
+  <link rel="modulepreload" crossorigin href="./engine/addons-Bgdr-dDk.js">
+  <link rel="stylesheet" crossorigin href="./engine/index-B8KaR9Kr.css">
+</head>
+<body>
+<canvas id="stage" aria-label="长安夜雨立体竞速。W 加速，S 刹车，A D 转向，空格漂移，Shift 冲刺，按右上角菜单查看全部操作"></canvas>
+<div id="loading"><div><small>LINGSHU // OS v7.63</small>长安夜雨<i></i></div></div>
+<main id="hud" hidden>
+  <header>
+    <section class="timing housing left-lens">
+      <div class="sector"><strong id="sector">S1</strong><span id="street">朱雀天街</span><span id="lap">LAP 01</span></div>
+      <div id="time" class="number">00:00.000</div>
+      <div id="splits" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="record"><span>BEST <b id="best">--:--.---</b></span><span id="delta">±0.000</span></div>
+    </section>
+    <div id="guide" hidden>
+      <svg viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="miter"><path id="curve"/></svg>
+      <div><b id="turn"></b><small id="meters"></small><small id="nextTurn" hidden></small></div>
+      <span id="advice"></span>
+    </div>
+  </header>
+  <aside>
+    <div class="console right-lens">
+      <div class="tools">
+        <button id="quick-mute" title="声音 · M" aria-label="切换声音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M15 8q5 4 0 8m3-11q8 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+        <button id="quick-quality" title="画质" aria-label="切换画质"><svg viewBox="0 0 24 24"><path d="M2 7 12 2 22 7 12 12ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
+        <button id="quick-camera" title="机位 · C" aria-label="切换机位"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v12H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+        <button id="toggle" aria-label="竞速菜单" aria-controls="menu" aria-expanded="false" title="暂停 · Esc"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6 4h4v16H6zm8 0h4v16h-4Z"/></svg></button>
+      </div>
+      <section class="radar housing">
+        <div class="coordinates"><span id="length"></span> // <span id="rise"></span></div>
+        <svg id="map" viewBox="-30 -30 510 635" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path id="basepath" stroke="#080710" stroke-width="20"/>
+          <path id="route" stroke="#adc3d9" stroke-width="7"/>
+          <path id="highlight" stroke="#00f0ff" stroke-width="10"/>
+          <g id="pins"></g><g id="marker"><path d="M0 -29 18 18 0 10 -18 18Z" fill="#38f6ff" stroke="#030f19" stroke-width="5"/></g>
+        </svg>
+        <span class="lock">TRK_LOCK</span><span id="sectorCode">SEC-01</span>
+      </section>
+    </div>
+    <div id="menu" class="housing" role="dialog" aria-labelledby="pauseTitle" hidden>
+      <div class="system"><strong>LINGSHU // OS v7.63</strong><span>KR-763.9</span></div>
+      <h1 id="pauseTitle">系统挂起 <small>// LINK PAUSED</small></h1>
+      <div class="options">
+        <div class="history">
+          <div class="lap-summary"><span id="lapNo"></span><b id="lapClock" class="number"></b></div>
+          <div id="records"></div>
+          <div id="bestSplits" aria-label="赛段最佳用时"></div>
+        </div>
+        <div class="settings">
+          <button id="camera">视角 <b>追尾</b><kbd>C</kbd></button>
+          <button id="quality">画质 <b>精细</b></button>
+          <button id="cruise">巡航 <b>关</b><kbd>V</kbd></button>
+          <button id="mute">声音 <b>开</b><kbd>M</kbd></button>
+          <button id="restart">重新发车 <kbd>R</kbd></button>
+          <button id="to-select">更换车手 <kbd>G</kbd></button>
+          <button id="to-title">返回主界面</button>
+        </div>
+      </div>
+      <div class="menu-footer">
+        <p class="keyboard">W 油门　S 制动　A / D 压弯　转向时轻点空格漂移　Shift 氮气　V 巡航<br>C 切换视角，审车时拖动旋转，滚轮缩放</p>
+        <p class="mobile">按住油门，左右滑动转向<br>点按巡航启停，审车时拖动旋转</p>
+        <button id="resume">恢复链接 <kbd>ESC</kbd></button>
+      </div>
+    </div>
+  </aside>
+  <section id="dash" class="housing right-lens">
+    <div class="engine">
+      <strong id="gear">G1</strong>
+      <div class="metrics">
+        <svg viewBox="0 0 240 15" aria-label="转速"><g id="ticks"></g></svg>
+        <div class="lights"><b>RPM</b><span id="drift">DRIFT</span><span id="overdrive">N2O</span><span id="mag">MAG</span></div>
+      </div>
+    </div>
+    <div class="motion">
+      <div id="speed" class="number">000</div>
+      <div class="units">KM<br>/ H</div>
+      <div class="bank"><i></i><b id="lean">0°</b></div>
+    </div>
+    <div class="nitro">
+      <div><b>N2O</b> // OVERDRIVE</div><b id="percent"></b>
+    </div>
+    <svg class="energy" viewBox="0 0 240 10">
+      <defs><linearGradient id="turquoise" gradientUnits="userSpaceOnUse" x2="240"><stop stop-color="#058cb6"/><stop offset=".6" stop-color="#00f0ff"/><stop offset="1" stop-color="#bbfeff"/></linearGradient></defs>
+      <path d="M0 5H240" stroke="#263440" stroke-width="10"/>
+      <path id="charge" d="M0 5H240" stroke="url(#turquoise)" pathLength="100" stroke-width="10"/>
+    </svg>
+  </section>
+  <nav aria-label="切换摩托" class="housing left-lens">
+    <div class="model">
+      <svg viewBox="0 0 116 30" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M2 9h15l19-4c14-4 24-3 35 2l12 5 16 2 13 5 3 6H97a10 10 0 0 0-20 0H36a10 10 0 0 0-20 0H5L1 18l7-3Zm31 3 36-1Q56 1 33 12Zm4 10 32-6-20 7Zm55-6 15 3 2 2-9-1Z"/>
+        <path d="M5 7h21l-8 2H7Zm33 19h30l-4 2H40Z"/>
+        <g stroke="currentColor" fill="none" stroke-width="2"><circle cx="26" cy="23" r="6"/><circle cx="87" cy="23" r="6"/></g>
+      </svg>
+      <span><b id="machine"></b> // <span id="variant"></span></span>
+    </div>
+    <div id="pilot"></div>
+  </nav>
+  <div class="mobile" id="touch">
+    <button id="auto" aria-pressed="false">巡航</button>
+    <div id="steer" class="housing" aria-hidden="true"><div>◀ STEER ▶</div><i></i></div>
+    <div class="pedals">
+      <button id="gas" aria-label="按住油门加速，左右拖动压弯"><b>GAS</b>油门</button>
+      <button id="stop"><b>BRK</b>制动</button>
+      <button id="slide"><b>DRIFT</b>漂移</button>
+      <button id="boost"><b>N2O</b>氮气</button>
+    </div>
+  </div>
+</main>
+<div id="shell" hidden></div>
+</body>
+</html>

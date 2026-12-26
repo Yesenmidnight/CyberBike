@@ -1,0 +1,228 @@
+{
+  "version": "astra/2",
+  "defaultId": "M2",
+  "units": "m",
+  "space": "right handed, +Y up, -Z forward, +X right",
+  "wheelAxis": [
+    1,
+    0,
+    0
+  ],
+  "groundY": 0,
+  "requiredExtensions": [
+    "KHR_draco_mesh_compression",
+    "EXT_texture_webp"
+  ],
+  "vehicles": [
+    {
+      "id": "M2",
+      "file": "M2.glb",
+      "url": "/assets/vehicles/M2.glb",
+      "bytes": 4849352,
+      "triangles": 64500,
+      "sha256": "26b351923d0015ea01c7fae048114bf9e5a6e09c74e5c25a3df3ec02dd35aefd",
+      "steerAxis": [
+        0.0,
+        0.9868727326393127,
+        0.1615000069141388
+      ],
+      "maxSteerDeg": 23,
+      "frontWheelRadius": 0.371,
+      "rearWheelRadius": 0.392,
+      "wheels": {
+        "front": {
+          "node": "FrontWheel_Pivot",
+          "radius": 0.371,
+          "center": [
+            0,
+            0.371,
+            -0.9205
+          ]
+        },
+        "rear": {
+          "node": "RearWheel_Pivot",
+          "radius": 0.392,
+          "center": [
+            0,
+            0.392,
+            0.9205
+          ]
+        }
+      },
+      "wheelbase": 1.841,
+      "headPivot": [
+        0.0,
+        1.2109898328781128,
+        -0.25045615434646606
+      ],
+      "anchors": {
+        "FX_Taillight": [
+          0.0,
+          0.8579999804496765,
+          0.8510855436325073
+        ],
+        "FX_RearTire_Contact": [
+          0.0,
+          0.0,
+          0.9205
+        ],
+        "FX_Headlight": [
+          0.0,
+          0.6919999718666077,
+          -1.0700000524520874
+        ],
+        "FX_Exhaust_R": [
+          0.18799999356269836,
+          0.23250000178813934,
+          0.6909999847412109
+        ],
+        "FX_Exhaust_L": [
+          -0.18799999356269836,
+          0.23250000178813934,
+          0.6909999847412109
+        ]
+      },
+      "rider": "P1"
+    },
+    {
+      "id": "M1",
+      "file": "M1.glb",
+      "url": "/assets/vehicles/M1.glb",
+      "bytes": 4911496,
+      "triangles": 64500,
+      "sha256": "e47218e9c2ae256946335717cb1096b02fca7c26f51bfeb30fb550e46160e25b",
+      "steerAxis": [
+        0.0,
+        0.9868727326393127,
+        0.1615000069141388
+      ],
+      "maxSteerDeg": 23,
+      "frontWheelRadius": 0.371,
+      "rearWheelRadius": 0.392,
+      "wheels": {
+        "front": {
+          "node": "FrontWheel_Pivot",
+          "radius": 0.371,
+          "center": [
+            0,
+            0.371,
+            -0.9205
+          ]
+        },
+        "rear": {
+          "node": "RearWheel_Pivot",
+          "radius": 0.392,
+          "center": [
+            0,
+            0.392,
+            0.9205
+          ]
+        }
+      },
+      "wheelbase": 1.841,
+      "headPivot": [
+        0.0,
+        1.2109898328781128,
+        -0.25045615434646606
+      ],
+      "anchors": {
+        "FX_Taillight": [
+          0.0,
+          0.8550000190734863,
+          0.9189326763153076
+        ],
+        "FX_RearTire_Contact": [
+          0.0,
+          0.0,
+          0.9205
+        ],
+        "FX_Headlight": [
+          0.0,
+          0.7860000133514404,
+          -0.9228858947753906
+        ],
+        "FX_Exhaust_R": [
+          0.1850000023841858,
+          0.21950000524520874,
+          0.6740000247955322
+        ],
+        "FX_Exhaust_L": [
+          -0.1850000023841858,
+          0.21950000524520874,
+          0.6740000247955322
+        ]
+      },
+      "rider": "P1"
+    },
+    {
+      "id": "M6",
+      "file": "M6.glb",
+      "url": "/assets/vehicles/M6.glb",
+      "bytes": 4786688,
+      "triangles": 64500,
+      "sha256": "90fe2c69ab574c09941c938402ea5e76126bfe2ff33b861e8056c39b23babab3",
+      "steerAxis": [
+        0.0,
+        0.9868727326393127,
+        0.1615000069141388
+      ],
+      "maxSteerDeg": 23,
+      "frontWheelRadius": 0.371,
+      "rearWheelRadius": 0.392,
+      "wheels": {
+        "front": {
+          "node": "FrontWheel_Pivot",
+          "radius": 0.371,
+          "center": [
+            0,
+            0.371,
+            -0.9205
+          ]
+        },
+        "rear": {
+          "node": "RearWheel_Pivot",
+          "radius": 0.392,
+          "center": [
+            0,
+            0.392,
+            0.9205
+          ]
+        }
+      },
+      "wheelbase": 1.841,
+      "headPivot": [
+        0.0,
+        1.2109898328781128,
+        -0.25045615434646606
+      ],
+      "anchors": {
+        "FX_Taillight": [
+          0.0,
+          0.7620000243186951,
+          1.1469999551773071
+        ],
+        "FX_RearTire_Contact": [
+          0.0,
+          0.0,
+          0.9205
+        ],
+        "FX_Headlight": [
+          0.0,
+          0.8270000219345093,
+          -0.7743632793426514
+        ],
+        "FX_Exhaust_R": [
+          0.24300000071525574,
+          0.29750001430511475,
+          1.1820000410079956
+        ],
+        "FX_Exhaust_L": [
+          -0.24300000071525574,
+          0.29750001430511475,
+          1.1820000410079956
+        ]
+      },
+      "rider": "P1"
+    }
+  ]
+}

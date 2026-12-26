@@ -1,0 +1,1 @@
+{"count": 3245, "layout": "little-endian float32, 6 values per sample (left.xyz, right.xyz) in track_spline.json space, closed. Face i -> i+1 mod count.", "source": "track_edges.f32", "stride": 24}
