@@ -1,0 +1,19 @@
+{
+  "name": "changan-night-race",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "setup": "node review/setup.mjs",
+    "predev": "node review/setup.mjs",
+    "dev": "node review/node_modules/vite/bin/vite.js --configLoader runner",
+    "prebuild": "node review/setup.mjs",
+    "build": "node review/node_modules/typescript/bin/tsc --noEmit && node review/node_modules/vite/bin/vite.js build --configLoader runner",
+    "prepreview": "node review/setup.mjs",
+    "preview": "node review/preview.mjs",
+    "pretest": "node review/setup.mjs",
+    "test": "node review/node_modules/tsx/dist/cli.mjs review/ride.test.ts"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "@types/three": "0.180.0", "vite": "7.3.1", "typescript": "5.9.3", "tsx": "4.20.6" }
+}

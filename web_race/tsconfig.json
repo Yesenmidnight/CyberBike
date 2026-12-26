@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022","DOM","DOM.Iterable"],
+    "isolatedModules": true, "strict": true, "skipLibCheck": true,
+    "noEmit": true, "useDefineForClassFields": true,
+    "paths": {
+      "three": ["./review/node_modules/@types/three"],
+      "three/addons/*": ["./review/node_modules/@types/three/examples/jsm/*"],
+      "three/*": ["./review/node_modules/@types/three/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

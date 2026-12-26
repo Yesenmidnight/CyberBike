@@ -1,0 +1,37 @@
+{
+  "skybox": "skybox.webp",
+  "roadPbr": {
+    "albedo": "bluestone_albedo.webp",
+    "normal": "bluestone_normal.webp",
+    "roughness": "bluestone_roughness.webp",
+    "tileMeters": [
+      5.12,
+      6.39146452479345
+    ]
+  },
+  "signs": [
+    "sign_01_changan_jisong.webp",
+    "sign_02_taibai_lou.webp",
+    "sign_03_zhuque_fang.webp",
+    "sign_04_wangxian_lou.webp",
+    "sign_05_xishi_yefang.webp"
+  ],
+  "signPlates": {
+    "lingshu": "sign_09_lingshu.webp",
+    "tiance": "sign_07_power.webp",
+    "neon_loom": "sign_01_changan_jisong.webp",
+    "taibai": "sign_02_taibai_lou.webp",
+    "tianshu": "sign_04_wangxian_lou.webp",
+    "xuanwu": "sign_06_cargo.webp",
+    "lingshu_core": "sign_05_xishi_yefang.webp",
+    "loom_array": "sign_08_rail.webp",
+    "lingshu_neon": "sign_17_lingshu_neon.webp",
+    "arterial": "sign_03_zhuque_fang.webp",
+    "sector": "sign_19_sector.webp",
+    "voltage": "sign_20_voltage.webp",
+    "traction": "sign_21_traction.webp",
+    "hairpin": "sign_22_hairpin.webp",
+    "zhuque": "sign_23_zhuque.webp",
+    "telemetry": "sign_24_telemetry.webp"
+  }
+}

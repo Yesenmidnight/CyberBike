@@ -1,0 +1,10 @@
+* -text
+*.glb binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.woff2 binary
+*.bin binary
+*.f32 binary
+*.rgba binary
+*.wasm binary

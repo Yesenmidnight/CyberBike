@@ -1,0 +1,16 @@
+node_modules/
+.npm/
+.vite/
+__pycache__/
+*.pyc
+*.log
+.env*
+web_race/dist/
+web_race/blue_hour/
+web_race/review/*
+!web_race/review/setup.mjs
+!web_race/review/ride.test.ts
+!web_race/review/preview.mjs
+!web_race/review/publication.mjs
+!web_race/review/shots.py
+!web_race/review/integrated_font.py
